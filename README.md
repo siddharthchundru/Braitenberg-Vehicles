@@ -1,6 +1,6 @@
 # Braitenberg Vehicles
 
-Simulations of the first four vehicles from Valentino Braitenberg's
+Simulations of the first seven vehicles from Valentino Braitenberg's
 *Vehicles: Experiments in Synthetic Psychology* (MIT Press, 1984), written in
 Python with pygame.
 
