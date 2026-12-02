@@ -19,6 +19,7 @@ book's point.
 | `vehicle_4_sim.py` | 4b: Values and Special Tastes | non-monotonic threshold connections |
 | `vehicle_5_sim.py` | 5: Logic | threshold units with a memory loop |
 | `vehicle_6_sim.py` | 6: Selection | wiring evolves by copying survivors with errors |
+| `vehicle_7_sim.py` | 7: Concepts | Mnemotrix wires learn which stimuli go together |
 
 ---
 
@@ -221,6 +222,66 @@ because otherwise standing still would be the easiest way never to fall. Only
 weights mutate; Braitenberg also imagines copying errors that change the wiring
 diagram itself.
 
+## Vehicle 7: Concepts
+
+![Vehicle 7](media/vehicle_7.gif)
+
+The 3c world with one change: one stimulus, blue, starts with no built-in
+meaning. The others keep their 3c wiring: organic → lover (uncrossed
+inhibition), light → coward (uncrossed excitation), temperature → explorer
+(crossed inhibition). All four share one sensor pair.
+
+Each stimulus `j` has a Mnemotrix wire to every other stimulus `m`, with
+strength `w_jm` starting at 0. Learning happens once per encounter (an
+encounter with `j` starts when its intensity rises above a threshold and ends
+once it has stayed below a lower one for a third of a second):
+
+```
+w_jm ← w_jm + η·c − λ·w_jm        c = min(1, peak(a_j·a_m) / C_SAT)
+```
+
+where `a` is a stimulus's intensity (0 to 1), `c` is how strongly `m` came
+together with `j` during that encounter, and `η = λ`, so `w` is a running
+average over roughly the last seven encounters: slow, bounded, and stable.
+When an encounter with `j` starts, the vehicle flips one coin per built-in
+meaning `m`, with probability `w_jm`; each coin that comes up heads routes
+`j`'s signals into `m`'s pathway until the encounter ends.
+
+Blue halos surround every source of one kind (`P` cycles which), and two
+extra blue patches contain nothing else, so the learned response to blue can
+be seen on its own. The GIF pairs blue with organic: once the wire has grown,
+the vehicle lingers in an empty blue patch the way it lingers at food.
+
+From 10–16 runs per pairing (20–30 simulated minutes each), learning on versus off:
+
+| Blue paired with | Settled weight | Speed inside empty blue patches (off → on) |
+|---|---|---|
+| organic (lover) | ≈ 0.85 | 2.6 → 0.4, drifting inward in 5 of 5 runs that visited |
+| light (coward) | ≈ 0.45 | 2.6 → 2.9–3.3 |
+| temperature (explorer) | ≈ 0.3–0.4 | 2.6 → 1.7–2.5 |
+| nothing (blue placed at random) | organic ≈ 0.4 | n/a |
+
+The organic pairing gives a clear transferred response. The light and
+temperature pairings change speed in the expected direction, but weakly, and
+the difference in steering between crossed and uncrossed meanings is not
+established: few runs revisit an empty patch after learning. The control isn't
+a null result: randomly placed blue overlaps organic sources by chance, and the
+wire learns that too.
+
+Choices that depart from or go beyond the book:
+
+- **Learning per encounter, not per frame.** Per frame, anything the vehicle
+  lingers at gets learned far faster than anything it flees; in testing, the
+  blue–organic wire saturated within a second.
+- **One-way wires.** Braitenberg's Mnemotrix wire is symmetric; here each
+  stimulus has its own switch, so `w_jm` and `w_mj` differ.
+- **One pathway per meaning.** A stimulus routed into the lover pathway joins
+  organic's input (the stronger signal wins) rather than applying the lover
+  response a second time; stacking them stopped the vehicle for good.
+- **Weaker lover than 3c and linear fields.** At 3c's gain the lover parks
+  permanently, and a vehicle that stops exploring stops learning. Linear
+  falloff leaves a usable blue signal in the outer ring of each halo.
+
 *The 3c and 4b GIFs have a trail drawn on top to make the path easier to follow;
 the scripts themselves don't draw one.*
 
@@ -239,8 +300,9 @@ python vehicle_2_sim.py
 | `R` | reset (vehicle 1: new random world) |
 | click | move a source (vehicles 2, 3 and 4a) or light (vehicle 5) |
 | `L` | remove / restore the memory self-loop (vehicle 5) |
-| `F` | fast-forward on / off (vehicle 6) |
+| `F` | fast-forward on / off (vehicles 6 and 7) |
 | `C` | switch between selection and the no-inheritance control (vehicle 6) |
+| `P` | cycle what blue is paired with: organic, light, temperature, nothing (vehicle 7) |
 
 Tested with Python 3.13, pygame 2.6 and pymunk 7.4.
 
@@ -255,5 +317,6 @@ kinematics.
 
 ## Not implemented
 
-- **Vehicles 7–14:** associative memory and the later, more speculative
-  vehicles.
+- **Vehicles 8–14:** space and movement, shapes, ideas, rules (Ergotrix wires,
+  which learn sequences instead of co-occurrence), trains of thought,
+  foresight, egotism and optimism.
