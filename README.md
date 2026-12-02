@@ -17,6 +17,8 @@ book's point.
 | `vehicle_3c_sim.py` | 3c: four sensor pairs | all four wirings at once, one per modality |
 | `vehicle_4a_sim.py` | 4a: Values and Special Tastes | smooth, peaked connections |
 | `vehicle_4_sim.py` | 4b: Values and Special Tastes | non-monotonic threshold connections |
+| `vehicle_5_sim.py` | 5: Logic | threshold units with a memory loop |
+| `vehicle_6_sim.py` | 6: Selection | wiring evolves by copying survivors with errors |
 
 ---
 
@@ -129,6 +131,96 @@ All four
 modalities share the same response function, so only crossed versus uncrossed
 wiring separates them.
 
+## Vehicle 5: Logic
+
+![Vehicle 5](media/vehicle_5.gif)
+
+The Vehicle 2 body with a small network of threshold units between the light
+sensors and the wheels. Each unit is binary and updates once per frame:
+
+```
+y(t+1) = 1 if Σ wᵢ·xᵢ(t) ≥ θ, else 0
+```
+
+where `y` is the unit's output, `xᵢ` its inputs, `wᵢ` their weights (negative
+weights inhibit) and `θ` its threshold.
+
+| Unit | Rule | Role |
+|---|---|---|
+| Contact | either light sensor reads ≥ 8 (about 25 px from a light) | OR gate |
+| Reset | either sensor is over a blue pad | OR gate |
+| Memory | Contact + Memory − 2·Reset ≥ 1 | latch: its own output keeps it on |
+| Not memory | 1 − Memory ≥ 1 | NOT gate |
+
+Memory and Not memory route the light signal to the wheels:
+
+```
+v_L = BASE + k·(NotMemory·s_R + Memory·s_L)
+v_R = BASE + k·(NotMemory·s_L + Memory·s_R)
+```
+
+With memory off the wiring is crossed and the vehicle charges lights (orange).
+Touching one switches memory on: the wiring becomes uncrossed and it flees
+lights (blue) until it crosses a blue pad, which resets it.
+
+Checked over 40 one-minute runs per condition:
+
+- **Memory changes the response to the same stimulus.** When the vehicle comes
+  within 150 px of a light, 87% of approaches end in contact with memory off,
+  and 3% with memory on.
+- **The loop is what holds the memory.** With the self-loop removed (press `L`),
+  memory is on 0.6% of the time, only while touching a light, versus 57% with it.
+  The vehicle then behaves like a plain aggressor and hits lights twice as often.
+
+Braitenberg describes threshold devices and what networks of them can do, but
+gives no circuit for this vehicle; the network here is one way to build it.
+
+## Vehicle 6: Selection, the Impersonal Engineer
+
+![Vehicle 6](media/vehicle_6.gif)
+
+Thirty vehicles drive around a table lit by a lamp above its centre. A vehicle
+that crosses the edge falls off. Each time one falls, a random survivor is
+copied with small errors and the copy is put back on the table. Nothing in the
+code scores the vehicles; staying on the table is the only selection.
+
+Each vehicle is mirror-symmetric and carries two numbers:
+
+```
+v_L = b + w_same·s_L + w_cross·s_R
+v_R = b + w_same·s_R + w_cross·s_L
+```
+
+`w_same` connects each sensor to the wheel on its own side and `w_cross` to the
+opposite wheel; `b` is a fixed base speed, and `s = 1 / (1 + (d/R₀)²)` is the
+light reading at distance `d` from the lamp. Subtracting the two equations,
+`v_R − v_L = (w_same − w_cross)·(s_R − s_L)`, so a vehicle turns toward the
+light exactly when **D = w_cross − w_same > 0**. Vehicles are coloured by D
+(orange toward, blue away), and the panel plots the population in the
+(`w_same`, `w_cross`) plane with the D = 0 diagonal. The GIF runs four
+simulated minutes on fast-forward.
+
+Ten runs of ten simulated minutes, against a control in which fallen vehicles
+are replaced by brand-new random ones (no inheritance):
+
+| | Selection: falls/min | Selection: turn toward light | Control: falls/min | Control: turn toward light |
+|---|---|---|---|---|
+| minute 1 | 237 | 92% | 398 | 69% |
+| minute 3 | 83 | 100% | 348 | 69% |
+| minute 10 | 19 | 100% | 303 | 69% |
+
+What evolves is mostly strong negative `w_same` (about −3) with a smaller
+positive `w_cross`: uncrossed inhibition, which is Vehicle 3a's lover. The
+control's falls also drift down a little, because a random vehicle that happens
+to circle the lamp simply stays; without inheritance, that can't accumulate.
+
+Two constraints keep selection on the sensors. The genome is mirror-symmetric,
+because with independent left and right weights a vehicle could survive by
+spinning in a tight circle and ignoring the lamp. And wheel speed has a floor,
+because otherwise standing still would be the easiest way never to fall. Only
+weights mutate; Braitenberg also imagines copying errors that change the wiring
+diagram itself.
+
 *The 3c and 4b GIFs have a trail drawn on top to make the path easier to follow;
 the scripts themselves don't draw one.*
 
@@ -145,7 +237,10 @@ python vehicle_2_sim.py
 |---|---|
 | `T` | toggle uncrossed / crossed (vehicles 2, 3 and 4a) |
 | `R` | reset (vehicle 1: new random world) |
-| click | move a source (vehicles 2, 3 and 4a) |
+| click | move a source (vehicles 2, 3 and 4a) or light (vehicle 5) |
+| `L` | remove / restore the memory self-loop (vehicle 5) |
+| `F` | fast-forward on / off (vehicle 6) |
+| `C` | switch between selection and the no-inheritance control (vehicle 6) |
 
 Tested with Python 3.13, pygame 2.6 and pymunk 7.4.
 
@@ -160,5 +255,5 @@ kinematics.
 
 ## Not implemented
 
-- **Vehicles 5–14:** threshold logic, evolution, associative memory and the
-  later, more speculative vehicles.
+- **Vehicles 7–14:** associative memory and the later, more speculative
+  vehicles.
